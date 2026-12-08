@@ -1,12 +1,644 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="refresh" content="0; url=./static/" />
-  <title>KIND Clay Custom G-Code Studio</title>
-  <script>window.location.replace("./static/");</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clay Studio — Ceramic 3D Printing &amp; Visual G-Code Studio</title>
+  <link rel="stylesheet" href="./styles.css" />
 </head>
-<body style="background:#0f1115;color:#e7ebf3;font-family:system-ui,sans-serif;padding:2rem;">
-  <p>Lade <a href="./static/" style="color:#e8844c;">KIND Clay Custom G-Code Studio…</a></p>
+<body>
+  <div class="app">
+    <!-- TOP BAR (Potterware 5.0 espresso bar) -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">C</span>
+        <span>CLAY STUDIO</span>
+        <span class="brand-ver">ALPHA</span>
+      </div>
+      <div class="topbar-right">
+        <button id="btnUndo" class="hdr-btn" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+        <button id="btnRedo" class="hdr-btn" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
+        <select id="presetSelect" class="hdr-select" title="Studio Presets">
+          <option value="studio_vase">Presets: Studio vase</option>
+          <option value="ribbed_tumbler">Ribbed tumbler</option>
+          <option value="twisted_pentagon">Twisted pentagon</option>
+          <option value="spiral_fluted">Spiral fluted jar</option>
+          <option value="rippled_bowl">Rippled bowl</option>
+          <option value="jitter_planter">Jitter planter</option>
+          <option value="coral_cylinder">Coral relief cylinder</option>
+          <option value="masked_ripples">Masked ripples</option>
+          <option value="woven_bowl">Woven relief bowl</option>
+        </select>
+        <button id="btnDesigns" class="hdr-btn">Designs</button>
+        <button id="btnTheme" class="hdr-btn" title="Switch Studio Light / Pro Dark">◐ Dark</button>
+        <button id="btnExportModal" class="hdr-btn hdr-cta">G-code</button>
+      </div>
+    </header>
+
+    <!-- MAIN STUDIO BODY -->
+    <main class="main">
+      <!-- 6-TAB VERTICAL RAIL -->
+      <nav class="rail" aria-label="Studio tools">
+        <button class="rail-tab active" data-tab="shape">
+          <span class="rail-dot"></span>
+          <svg viewBox="0 0 24 24"><path d="M8 3h8l2 5c1 3 1 8-1 13H7c-2-5-2-10-1-13l2-5z"/></svg>
+          <span>Shape</span>
+        </button>
+        <button class="rail-tab" data-tab="texture">
+          <span class="rail-dot"></span>
+          <svg viewBox="0 0 24 24"><path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 14c3-3 6 3 9 0s6 3 9 0M3 20c3-3 6 3 9 0s6 3 9 0"/></svg>
+          <span>Texture</span>
+        </button>
+        <button class="rail-tab" data-tab="layers">
+          <span class="rail-dot"></span>
+          <svg viewBox="0 0 24 24"><path d="M12 3L3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 18l9 5 9-5"/></svg>
+          <span>Layers</span>
+        </button>
+        <button class="rail-tab" data-tab="sculpt">
+          <span class="rail-dot"></span>
+          <svg viewBox="0 0 24 24"><path d="M4 17l6-6m4-4l3-3 3 3-3 3m-7 7l-3 3H4v-3l3-3m1-5l5 5"/></svg>
+          <span>Sculpt</span>
+        </button>
+        <button class="rail-tab" data-tab="view">
+          <span class="rail-dot"></span>
+          <svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>View</span>
+        </button>
+        <button class="rail-tab" data-tab="printer">
+          <span class="rail-dot"></span>
+          <svg viewBox="0 0 24 24"><path d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6z"/></svg>
+          <span>Printer</span>
+        </button>
+      </nav>
+
+      <!-- SINGLE CLEAN INSPECTOR DRAWER -->
+      <aside class="drawer">
+        <!-- ==================== 1. SHAPE ==================== -->
+        <section class="tab-pane active" id="tab-shape">
+          <div class="pane-title"><h2>Shape</h2><span>Profile · Mesh · SVG</span></div>
+
+          <div class="seg" id="shapeSourceSeg">
+            <button class="active" data-val="profile">Profile</button>
+            <button data-val="mesh">STL / OBJ</button>
+            <button data-val="svg">SVG Object</button>
+          </div>
+
+          <div id="shapeImportBox" class="sec" style="display:none;">
+            <div id="meshDropzone" class="dropzone">
+              <strong>Drop .stl, .obj or .svg</strong><br />
+              <span class="hint">or click to browse</span>
+              <input id="meshFileInput" type="file" accept=".stl,.obj,.svg" hidden />
+            </div>
+            <div class="seg" id="meshUpSeg">
+              <button class="active" data-val="Z">Z-Up</button>
+              <button data-val="Y">Y-Up</button>
+            </div>
+            <div id="importStatus" class="hint">No file imported yet.</div>
+          </div>
+
+          <div class="sec">
+            <div class="ctrl">
+              <div class="ctrl-head">
+                <label>Object height</label>
+                <div class="num-wrap"><input id="nHeight" type="number" min="6" max="1500" step="1" value="130" /><span>mm</span></div>
+              </div>
+              <input id="rHeight" type="range" min="20" max="360" step="1" value="130" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head">
+                <label>Maximum diameter</label>
+                <div class="num-wrap"><input id="nMaxDiam" type="number" min="10" max="1000" step="1" value="104" /><span>mm</span></div>
+              </div>
+              <input id="rMaxDiam" type="range" min="24" max="240" step="1" value="104" />
+            </div>
+          </div>
+
+          <div class="profile-box" id="profileBox">
+            <div class="ctrl-head">
+              <span class="sec-kicker" style="margin:0;">2D Profile Curve (Drag handles)</span>
+              <span id="profileSelLabel" class="hint">5 points</span>
+            </div>
+            <canvas id="profileCanvas" class="profile-canvas" width="270" height="184"></canvas>
+            <div class="btn-row">
+              <button id="btnAddNode" class="btn sm">+ Point</button>
+              <button id="btnRemNode" class="btn sm">− Point</button>
+              <button id="btnSpaceNodes" class="btn sm">Space evenly</button>
+              <button id="btnResetNodes" class="btn sm">Reset</button>
+            </div>
+            <details>
+              <summary class="hint" style="cursor:pointer;">Exact profile values</summary>
+              <table class="node-table">
+                <thead><tr><th>Pt</th><th>Ø mm</th><th>Height %</th></tr></thead>
+                <tbody id="nodeTableBody"></tbody>
+              </table>
+            </details>
+          </div>
+
+          <div class="sec">
+            <div class="ctrl-head"><label>Vertical profile</label></div>
+            <div class="seg" id="vSmoothSeg">
+              <button class="active" data-val="smooth">Smooth</button>
+              <button data-val="angular">Angular</button>
+            </div>
+
+            <div class="ctrl">
+              <div class="ctrl-head">
+                <label>Object sides</label>
+                <div class="num-wrap"><input id="nSides" type="number" min="3" max="360" step="1" value="100" /><span></span></div>
+              </div>
+              <input id="rSides" type="range" min="3" max="100" step="1" value="100" />
+            </div>
+
+            <div class="ctrl-head"><label>Horizontal profile</label></div>
+            <div class="seg" id="hSmoothSeg">
+              <button class="active" data-val="smooth">Smooth</button>
+              <button data-val="angular">Angular</button>
+            </div>
+
+            <div class="ctrl">
+              <div class="ctrl-head">
+                <label>Object twist</label>
+                <div class="num-wrap"><input id="nTwist" type="number" min="-1800" max="1800" step="5" value="0" /><span>°</span></div>
+              </div>
+              <input id="rTwist" type="range" min="-360" max="360" step="5" value="0" />
+            </div>
+
+            <div class="sec-kicker">Per-Axis Scale</div>
+            <div class="row-2">
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Scale X</label><div class="num-wrap"><input id="nScaleX" type="number" min="0.2" max="2.5" step="0.05" value="1" /><span>×</span></div></div>
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Scale Y</label><div class="num-wrap"><input id="nScaleY" type="number" min="0.2" max="2.5" step="0.05" value="1" /><span>×</span></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 2. TEXTURE ==================== -->
+        <section class="tab-pane" id="tab-texture">
+          <div class="pane-title"><h2>Texture</h2><span>Waves · 12 Reliefs · Masks</span></div>
+
+          <div class="sec">
+            <div class="sec-kicker">Horizontal Waves</div>
+            <div class="seg" id="hWaveSeg">
+              <button class="active" data-val="none">None</button>
+              <button data-val="sine">Sine</button>
+              <button data-val="sawtooth">Saw</button>
+              <button data-val="square">Square</button>
+              <button data-val="jitter">Jitter</button>
+            </div>
+
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Amplitude Out (exterior)</label><div class="num-wrap"><input id="nHWAmpOut" type="number" min="0" max="40" step="0.2" value="3.0" /><span>mm</span></div></div>
+              <input id="rHWAmpOut" type="range" min="0" max="16" step="0.2" value="3.0" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Amplitude In (0 = flat inside)</label><div class="num-wrap"><input id="nHWAmpIn" type="number" min="0" max="40" step="0.2" value="0.0" /><span>mm</span></div></div>
+              <input id="rHWAmpIn" type="range" min="0" max="16" step="0.2" value="0.0" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Repetitions</label><div class="num-wrap"><input id="nHWReps" type="number" min="1" max="120" step="1" value="18" /><span></span></div></div>
+              <input id="rHWReps" type="range" min="3" max="64" step="1" value="18" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Wave offset per layer</label><div class="num-wrap"><input id="nHWOffset" type="number" min="-1" max="1" step="0.02" value="0.0" /><span></span></div></div>
+              <input id="rHWOffset" type="range" min="-0.5" max="0.5" step="0.02" value="0.0" />
+            </div>
+            <div class="row-2">
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Starts after</label><div class="num-wrap"><input id="nHWStart" type="number" min="0" max="95" step="1" value="4" /><span>%</span></div></div>
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Ends at</label><div class="num-wrap"><input id="nHWEnd" type="number" min="5" max="100" step="1" value="100" /><span>%</span></div></div>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Waved layers</label><div class="num-wrap"><input id="nHWWaved" type="number" min="1" max="20" step="1" value="1" /><span></span></div></div>
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Plain layers</label><div class="num-wrap"><input id="nHWPlain" type="number" min="0" max="20" step="1" value="0" /><span></span></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-kicker">Image Relief &amp; Wave Mask (12 Library + Custom)</div>
+            <div class="seg" id="imgModeSeg">
+              <button class="active" data-val="off">Off</button>
+              <button data-val="relief">Relief</button>
+              <button data-val="mask">Mask</button>
+              <button data-val="both">Both</button>
+            </div>
+            <div id="texGrid" class="tex-grid"></div>
+            <div class="btn-row">
+              <button id="btnUploadTex" class="btn sm" style="flex:1;">Upload Custom Image (.png/.jpg)</button>
+              <input id="texFileInput" type="file" accept="image/*" hidden />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Relief depth</label><div class="num-wrap"><input id="nImgDepth" type="number" min="-10" max="10" step="0.2" value="2.8" /><span>mm</span></div></div>
+              <input id="rImgDepth" type="range" min="-8" max="8" step="0.2" value="2.8" />
+            </div>
+            <div class="row-2">
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Tiles around</label><div class="num-wrap"><input id="nImgTU" type="number" min="0.5" max="12" step="0.5" value="2" /><span>×</span></div></div>
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Tiles up</label><div class="num-wrap"><input id="nImgTV" type="number" min="0.5" max="12" step="0.5" value="1" /><span>×</span></div></div>
+              </div>
+            </div>
+            <div class="btn-row" style="gap:12px;">
+              <label class="check-row"><input id="chkImgInvert" type="checkbox" /><span>Invert</span></label>
+              <label class="check-row"><input id="chkImgFlipV" type="checkbox" /><span>Flip V</span></label>
+              <label class="check-row"><input id="chkImgHard" type="checkbox" /><span>Hard</span></label>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-kicker">Vertical (Non-Planar) Waves</div>
+            <div class="seg" id="vWaveSeg">
+              <button class="active" data-val="none">None</button>
+              <button data-val="sine">Sine</button>
+              <button data-val="sawtooth">Saw</button>
+              <button data-val="square">Square</button>
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Vertical amplitude</label><div class="num-wrap"><input id="nVWAmp" type="number" min="0" max="20" step="0.2" value="2.0" /><span>mm</span></div></div>
+              <input id="rVWAmp" type="range" min="0" max="12" step="0.2" value="2.0" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Vertical repetitions</label><div class="num-wrap"><input id="nVWReps" type="number" min="1" max="32" step="1" value="6" /><span></span></div></div>
+              <input id="rVWReps" type="range" min="1" max="24" step="1" value="6" />
+            </div>
+            <div class="seg" id="vGradSeg">
+              <button class="active" data-val="even">Even</button>
+              <button data-val="top">Grows to top</button>
+              <button data-val="middle">Peaks middle</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 3. LAYERS ==================== -->
+        <section class="tab-pane" id="tab-layers">
+          <div class="pane-title"><h2>Layers &amp; Physics</h2><span>Spiral · Base · Termite LDM</span></div>
+
+          <div class="sec">
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Layer height</label><div class="num-wrap"><input id="nLayerH" type="number" min="0.2" max="10" step="0.05" value="1.2" /><span>mm</span></div></div>
+              <input id="rLayerH" type="range" min="0.2" max="4.0" step="0.05" value="1.2" />
+            </div>
+
+            <div class="ctrl-head"><label>Layer change</label></div>
+            <div class="seg" id="layerChangeSeg">
+              <button class="active" data-val="spiral">Continuous spiral</button>
+              <button data-val="seam">Seam ramp</button>
+            </div>
+
+            <div class="row-2">
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Wall count</label><div class="num-wrap"><input id="nWalls" type="number" min="1" max="4" step="1" value="1" /><span></span></div></div>
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Points / layer</label><div class="num-wrap"><input id="nPtsLayer" type="number" min="24" max="500" step="12" value="180" /><span></span></div></div>
+              </div>
+            </div>
+            <label class="check-row"><input id="chkSmoothInner" type="checkbox" checked /><span>Smooth inner wall (for 2+ walls)</span></label>
+          </div>
+
+          <div class="sec">
+            <div class="sec-kicker">Base &amp; Skirt (Potterware)</div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Base layers</label><div class="num-wrap"><input id="nBaseLayers" type="number" min="0" max="5" step="1" value="1" /><span></span></div></div>
+              <input id="rBaseLayers" type="range" min="0" max="5" step="1" value="1" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Base pattern</label></div>
+              <select id="selBasePattern" class="inp">
+                <option value="spiral" selected>Spiral</option>
+                <option value="concentric">Concentric rings</option>
+                <option value="parallel">Parallel lines</option>
+                <option value="crosshatch">Crosshatch (90°)</option>
+                <option value="sunburst">Sunburst</option>
+              </select>
+            </div>
+            <div class="row-2">
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Skirt offset</label><div class="num-wrap"><input id="nSkirt" type="number" min="0" max="40" step="1" value="0" /><span>mm</span></div></div>
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Prime clay</label><div class="num-wrap"><input id="nPrime" type="number" min="0" max="150" step="2" value="0" /><span>mm</span></div></div>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Rim wipe</label><div class="num-wrap"><input id="nWipeDist" type="number" min="0" max="40" step="1" value="8" /><span>mm</span></div></div>
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Wipe lift</label><div class="num-wrap"><input id="nWipeLift" type="number" min="0" max="20" step="0.5" value="2" /><span>mm</span></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-kicker">Termite LDM Clay Physics</div>
+            <label class="check-row"><input id="chkAdaptiveFlow" type="checkbox" checked /><span>Adaptive non-planar flow (Obround volume)</span></label>
+            <label class="check-row"><input id="chkCornerSlow" type="checkbox" checked /><span>Curvature / corner slowdown</span></label>
+            <div class="row-2">
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Inrun ramp</label><div class="num-wrap"><input id="nInrun" type="number" min="0" max="40" step="1" value="12" /><span>mm</span></div></div>
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><label>End relief</label><div class="num-wrap"><input id="nEndTaper" type="number" min="0" max="30" step="1" value="8" /><span>mm</span></div></div>
+              </div>
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Max clay overhang</label><div class="num-wrap"><input id="nMaxOverhang" type="number" min="15" max="65" step="1" value="38" /><span>°</span></div></div>
+              <input id="rMaxOverhang" type="range" min="15" max="65" step="1" value="38" />
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 4. SCULPT ==================== -->
+        <section class="tab-pane" id="tab-sculpt">
+          <div class="pane-title"><h2>Sculpt &amp; Point Edit</h2><span>Brush · FFD Cage · Pattern</span></div>
+
+          <div class="seg" id="sculptToolSeg">
+            <button class="active" data-val="brush">3D Brush</button>
+            <button data-val="cage">FFD Cage</button>
+            <button data-val="pattern">Pattern Push</button>
+          </div>
+
+          <!-- 3D Sculpt Brush -->
+          <div id="sculptBrushPane" class="sec">
+            <div class="hint">Left-drag directly on the clay to sculpt. Right-drag to rotate. Hold Alt to swap Pull/Push.</div>
+            <div class="btn-row" id="brushModeBtns">
+              <button class="btn sm active" data-val="off">Navigate</button>
+              <button class="btn sm" data-val="pull">Pull Out</button>
+              <button class="btn sm" data-val="push">Push In</button>
+              <button class="btn sm" data-val="lift">Lift Z</button>
+              <button class="btn sm" data-val="flow_up">Flow +</button>
+              <button class="btn sm" data-val="flow_down">Flow −</button>
+              <button class="btn sm" data-val="smooth">Smooth</button>
+              <button class="btn sm" data-val="erase">Erase</button>
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Brush size</label><div class="num-wrap"><input id="nBrushSize" type="number" min="3" max="80" step="1" value="18" /><span>mm</span></div></div>
+              <input id="rBrushSize" type="range" min="4" max="60" step="1" value="18" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Brush strength</label><div class="num-wrap"><input id="nBrushStr" type="number" min="0.2" max="10" step="0.2" value="2.0" /><span>mm</span></div></div>
+              <input id="rBrushStr" type="range" min="0.2" max="8" step="0.2" value="2.0" />
+            </div>
+            <div class="ctrl-head"><label>Symmetry</label></div>
+            <div class="seg" id="brushSymSeg">
+              <button class="active" data-val="none">None</button>
+              <button data-val="mirror">Mirror</button>
+              <button data-val="radial">6× Radial</button>
+            </div>
+            <div class="btn-row">
+              <button id="btnClearBrush" class="btn sm">Clear brush strokes</button>
+              <span id="brushCountLabel" class="hint" style="align-self:center;">0 strokes</span>
+            </div>
+          </div>
+
+          <!-- 3D FFD Cage (Potterware 5.0 + Clay Studio Pro Point FFD) -->
+          <div id="sculptCagePane" class="sec" style="display:none;">
+            <label class="check-row"><input id="chkCageOn" type="checkbox" /><span>Enable 3D FFD Cage lattice</span></label>
+            <div class="row-2">
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Around</label><div class="num-wrap"><input id="nCageAround" type="number" min="3" max="16" step="1" value="8" /><span></span></div></div>
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Rings</label><div class="num-wrap"><input id="nCageRings" type="number" min="2" max="8" step="1" value="4" /><span></span></div></div>
+              </div>
+            </div>
+            <div class="hint" id="cageSelInfo">Click any purple handle in 3D to select and deform it.</div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Handle Out / In (Radial)</label><div class="num-wrap"><input id="nCageOut" type="number" min="-40" max="40" step="0.5" value="0" /><span>mm</span></div></div>
+              <input id="rCageOut" type="range" min="-30" max="30" step="0.5" value="0" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Handle Around (Tangent)</label><div class="num-wrap"><input id="nCageTan" type="number" min="-30" max="30" step="0.5" value="0" /><span>mm</span></div></div>
+              <input id="rCageTan" type="range" min="-25" max="25" step="0.5" value="0" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Handle Up / Down (Non-planar Z)</label><div class="num-wrap"><input id="nCageUp" type="number" min="-20" max="20" step="0.5" value="0" /><span>mm</span></div></div>
+              <input id="rCageUp" type="range" min="-15" max="15" step="0.5" value="0" />
+            </div>
+            <div class="btn-row">
+              <button id="btnCageSelRing" class="btn sm">Select Ring</button>
+              <button id="btnCageSelCol" class="btn sm">Select Column</button>
+              <button id="btnResetSelCage" class="btn sm">Reset sel.</button>
+              <button id="btnResetCage" class="btn sm">Reset all</button>
+            </div>
+          </div>
+
+          <!-- Pattern Select & Radial Push (Clay Studio Pro / Gcode Visual Editor) -->
+          <div id="sculptPatternPane" class="sec" style="display:none;">
+            <label class="check-row"><input id="chkPatOn" type="checkbox" /><span>Enable Pattern Select &amp; Radial Push</span></label>
+            <div class="row-2">
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Select pts</label><div class="num-wrap"><input id="nPatSel" type="number" min="1" max="40" step="1" value="4" /><span></span></div></div>
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Skip pts</label><div class="num-wrap"><input id="nPatSkip" type="number" min="0" max="40" step="1" value="4" /><span></span></div></div>
+              </div>
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Radial Push</label><div class="num-wrap"><input id="nPatPush" type="number" min="-15" max="15" step="0.2" value="2.5" /><span>mm</span></div></div>
+              <input id="rPatPush" type="range" min="-10" max="10" step="0.2" value="2.5" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Selected Flow Scale</label><div class="num-wrap"><input id="nPatFlow" type="number" min="0.2" max="3.0" step="0.05" value="1.25" /><span>×</span></div></div>
+              <input id="rPatFlow" type="range" min="0.2" max="2.5" step="0.05" value="1.25" />
+            </div>
+            <div class="row-2">
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Layer shift</label><div class="num-wrap"><input id="nPatShift" type="number" min="-10" max="10" step="1" value="2" /><span></span></div></div>
+              </div>
+              <label class="check-row" style="align-self:flex-end;padding-bottom:4px;"><input id="chkPatFalloff" type="checkbox" checked /><span>Soft falloff</span></label>
+            </div>
+          </div>
+
+          <!-- Point Protection Field (Clay Studio Pro) -->
+          <div class="sec">
+            <div class="sec-kicker">Point Protection Field</div>
+            <label class="check-row"><input id="chkProtOn" type="checkbox" /><span>Protect top / bottom zones from sculpt</span></label>
+            <div class="row-2">
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Bottom</label><div class="num-wrap"><input id="nProtBot" type="number" min="0" max="80" step="1" value="12" /><span>%</span></div></div>
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><label>Top</label><div class="num-wrap"><input id="nProtTop" type="number" min="0" max="80" step="1" value="12" /><span>%</span></div></div>
+              </div>
+            </div>
+            <label class="check-row"><input id="chkProtInvert" type="checkbox" /><span>Invert protection field</span></label>
+          </div>
+        </section>
+
+        <!-- ==================== 5. VIEW ==================== -->
+        <section class="tab-pane" id="tab-view">
+          <div class="pane-title"><h2>View</h2><span>Display-only · No G-code change</span></div>
+
+          <div class="sec">
+            <div class="sec-kicker">Display Mode</div>
+            <div class="seg" id="displayModeSeg">
+              <button class="active" data-val="bead">Bead</button>
+              <button data-val="wire">Wire</button>
+              <button data-val="overhang">Overhang</button>
+              <button data-val="flow">Flow</button>
+            </div>
+
+            <div class="sec-kicker">Ceramic Finish</div>
+            <div class="seg" id="finishSeg">
+              <button class="active" data-val="raw">Raw Clay</button>
+              <button data-val="porcelain">Porcelain</button>
+              <button data-val="stoneware">Stoneware</button>
+              <button data-val="celadon">Celadon</button>
+            </div>
+
+            <div class="sec-kicker">Clay &amp; Rim Color (Potterware Gradient)</div>
+            <div class="swatch-row" id="claySwatches">
+              <button class="swatch active" data-clay="#a9776a" data-rim="#f2c9bf" style="background:linear-gradient(135deg,#a9776a,#f2c9bf);" title="Potterware Terracotta Blush"></button>
+              <button class="swatch" data-clay="#b85d3b" data-rim="#df916a" style="background:linear-gradient(135deg,#b85d3b,#df916a);" title="Warm Terracotta"></button>
+              <button class="swatch" data-clay="#d9d1c5" data-rim="#f6f3ee" style="background:linear-gradient(135deg,#d9d1c5,#f6f3ee);" title="Porcelain White"></button>
+              <button class="swatch" data-clay="#4c515c" data-rim="#8a92a1" style="background:linear-gradient(135deg,#4c515c,#8a92a1);" title="Dark Stoneware"></button>
+              <button class="swatch" data-clay="#6e9684" data-rim="#bdd6c9" style="background:linear-gradient(135deg,#6e9684,#bdd6c9);" title="Celadon Glaze"></button>
+              <button class="swatch" data-clay="#c29e6d" data-rim="#ebd5b3" style="background:linear-gradient(135deg,#c29e6d,#ebd5b3);" title="Buff Grog Clay"></button>
+            </div>
+            <div class="row-2">
+              <label class="check-row"><input id="chkColorGrad" type="checkbox" checked /><span>Color gradient</span></label>
+              <div style="display:flex;gap:6px;justify-content:flex-end;">
+                <input id="colClay" type="color" value="#a9776a" title="Base clay color" />
+                <input id="colRim" type="color" value="#f2c9bf" title="Rim color" />
+              </div>
+            </div>
+
+            <div class="sec-kicker">Print Bed / Studio Scene</div>
+            <div class="seg" id="bedStyleSeg">
+              <button class="active" data-val="outline">Outline</button>
+              <button data-val="surface">Surface</button>
+              <button data-val="table">Couchtisch</button>
+              <button data-val="hide">Hide</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 6. PRINTER ==================== -->
+        <section class="tab-pane" id="tab-printer">
+          <div class="pane-title"><h2>Printer</h2><span>Hardware · Multi-Print</span></div>
+
+          <div class="sec">
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Printer profile</label></div>
+              <select id="selPrinter" class="inp"></select>
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Nozzle diameter</label><div class="num-wrap"><input id="nNozzle" type="number" min="0.4" max="12" step="0.2" value="2.0" /><span>mm</span></div></div>
+              <input id="rNozzle" type="range" min="0.4" max="8.0" step="0.2" value="2.0" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Print speed</label><div class="num-wrap"><input id="nSpeedPct" type="number" min="10" max="500" step="5" value="100" /><span>%</span></div></div>
+              <input id="rSpeedPct" type="range" min="25" max="250" step="5" value="100" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Extrusion flow</label><div class="num-wrap"><input id="nExtrusionPct" type="number" min="10" max="500" step="5" value="100" /><span>%</span></div></div>
+              <input id="rExtrusionPct" type="range" min="40" max="220" step="5" value="100" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><label>Clay canister capacity</label><div class="num-wrap"><input id="nCanister" type="number" min="100" max="10000" step="100" value="3000" /><span>ml</span></div></div>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-kicker">Multi-Print Grid (Potterware)</div>
+            <div class="row-2">
+              <div class="ctrl"><div class="ctrl-head"><label>Copies X</label><div class="num-wrap"><input id="nCopiesX" type="number" min="1" max="6" step="1" value="1" /><span></span></div></div></div>
+              <div class="ctrl"><div class="ctrl-head"><label>Copies Y</label><div class="num-wrap"><input id="nCopiesY" type="number" min="1" max="6" step="1" value="1" /><span></span></div></div></div>
+            </div>
+            <div class="ctrl"><div class="ctrl-head"><label>Gap between copies</label><div class="num-wrap"><input id="nCopyGap" type="number" min="5" max="100" step="5" value="20" /><span>mm</span></div></div></div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- FULL-BLEED 3D STUDIO VIEWPORT -->
+      <section class="viewport-stage">
+        <div class="status-bar">
+          <div class="pill"><span class="k">Layers</span> <span id="stLayers">–</span></div>
+          <div class="pill"><span class="k">Size</span> <span id="stSize">–</span></div>
+          <div class="pill"><span class="k">Path</span> <span id="stPath">–</span></div>
+          <div class="pill"><span class="k">Time</span> <span id="stTime">–</span></div>
+          <div class="pill"><span class="k">Clay</span> <span id="stClay">–</span></div>
+          <div class="pill"><span class="k">Bead</span> <span id="stBead">–</span></div>
+          <div class="pill ok" id="pillOverhang"><span class="dot"></span> <span id="stOverhang">Overhang OK</span></div>
+          <div class="pill ok" id="pillBed"><span class="dot"></span> <span id="stBed">Fits the bed</span></div>
+        </div>
+
+        <div id="viewport3d"></div>
+
+        <div class="bottom-bar">
+          <div class="dock dock-scrub">
+            <button id="btnPlay" class="btn sm">▶</button>
+            <span class="scrub-label">Preview</span>
+            <input id="scrubSlider" type="range" min="1" max="1000" value="1000" />
+            <span id="scrubReadout" class="scrub-val">100%</span>
+          </div>
+          <div class="dock">
+            <div class="seg" id="quickViewSeg" style="width:185px;">
+              <button class="active" data-val="bead">Bead</button>
+              <button data-val="wire">Wire</button>
+              <button data-val="overhang">Physics</button>
+            </div>
+            <button id="btnCamFit" class="btn sm">Fit</button>
+            <button id="btnCamTop" class="btn sm">Top</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- EXPORT MODAL (G-code, STL, OBJ + live G-code viewer) -->
+  <div id="exportModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Export Clay Studio</h3>
+        <button id="btnCloseExport" class="btn sm">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="exportSummary" class="hint"></div>
+        <div class="btn-row">
+          <button id="btnDlGcode" class="btn primary">Download .gcode</button>
+          <button id="btnCopyGcode" class="btn">Copy G-code</button>
+          <button id="btnDlStl" class="btn">3D Model .stl</button>
+          <button id="btnDlObj" class="btn">Toolpath .obj</button>
+        </div>
+        <textarea id="gcodePreviewBox" class="gcode-preview" readonly spellcheck="false"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- DESIGNS GALLERY MODAL (Potterware browser library + JSON project import/export) -->
+  <div id="designsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Saved Designs</h3>
+        <button id="btnCloseDesigns" class="btn sm">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="btn-row">
+          <input id="designNameInp" class="inp" style="flex:1;" placeholder="Design name (e.g. Fluted Amphora)" />
+          <button id="btnSaveDesign" class="btn primary">Save current</button>
+          <button id="btnExportJson" class="btn">Export .json</button>
+          <button id="btnImportJson" class="btn">Import .json</button>
+          <input id="jsonFileInput" type="file" accept=".json" hidden />
+        </div>
+        <div id="designsGrid" class="designs-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>

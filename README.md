@@ -1,28 +1,22 @@
-# KIND Clay Custom G-Code Studio
+# Clay Studio
 
-**Live im Browser (GitHub Pages – 100 % client-seitig, ohne Installation):**
-👉 **https://dima1999ukr.github.io/kind-clay-gcode-studio/**
+**Browser-based Ceramic 3D Printing, Parametric Vessel Sculpting & Visual G-Code Studio (LDM / Clay)**
 
-Parametrisches Ton- & FDM-3D-Druck Studio für die **Delta WASP 2040 Clay (LDM)** und **Creality Ender-5 S1 (PLA)** – entwickelt im Rahmen von **KIND Clay** (Hochschule Trier, Campus Gestaltung).
+Built from scratch combining the core workflows of **Potterware 5.0**, **Clay Studio Pro**, and **Termite (TU Graz)** LDM clay physics — running 100 % client-side in any modern browser with zero installation.
 
-## Features
-- **Form-Sculptor (Profil A–E):** Interaktiver 2D-Profil-Editor mit 5 ziehbaren Kontrollpunkten, Höhe (`35–260 mm`), Seitenanzahl (`3–64` + Ecken-Rundung) und Twist (`-240° bis +240°`).
-- **3D-Import:** Direkter Upload von `.3dm` (Rhino), `.stl`, `.obj`, `.3mf`, `.ply` und `.gcode`.
-- **Selektive Flächen-Auswahl (3D-Klick):** Einzelne Wände (z. B. Vorderwand der viereckigen Vase) im UI oder direkt im 3D-Viewport anklicken – Muster wirken mit weichem $C^1$-Ecken-Übergang und lokalen Wandnormalen nur auf aktiven Wänden.
-- **Horizontales Weaving:** 5 Wellenformen (*Weiche Wellen*, *Pleats/Dreieck*, *Exakte 2-Punkt-Bricks* mit einstellbarer Brick-Breite, *Sägezahn*, *Schuppen*).
-- **Non-Planar:** Z-Wellen in der Wand, gewellter Rand oben (*Rim-Fade*) und progressive Schicht-Neigung (*Tilt*).
-- **Reiner Flow-Modulator:** Steuert ausschließlich Tonfluss (`0.00×–5.00×`) und Peak-Tempo über 5 Kurvenformen – ohne die modellierte XYZ-Bahn zu verändern.
-- **Bild als Relief (Image-Heightmap):** `.png`/`.jpg` hochladen oder prozedurale Reliefs (*Voronoi*, *Schach*, *Raute*, *Noppen*) direkt auf die Wand prägen.
-- **Ton-Schwund-Rechner:** Nass- vs. Brandmaße (`Irdenware 8%`, `Steinzeug 11%`, `Porzellan 13%`) mit automatischer Maßkompensation ($1 / (1 - s)$).
-- **Rhino-Ghosted Druckbahnen & glatte 3D-Ton-Vorschau** + Fine-Scrubbing Simulation.
+## Live App
+👉 **[https://dima1999ukr.github.io/clay-studio/](https://dima1999ukr.github.io/clay-studio/)**
 
-## Lokal starten
+## Key Features
+- **Shape**: Interactive 2D Profile Curve (`2–12` handles, smooth/angular, exact value table), polygon sides (`3–360`), twist, per-axis scale, plus `.stl`, `.obj`, and `.svg` import.
+- **Texture**: Exact Grasshopper-style parametric Horizontal Waves (`Sine`, `Saw`, `Square`, `Jitter`) with separate **Amplitude Out / In** (for smooth drinkable inner cup walls), **12-texture Relief & Wave Mask library** + custom image upload (`Relief`, `Mask`, `Both`, `Invert`, `Flip V`, `Hard`), and Vertical Non-Planar Waves.
+- **Layers & Termite LDM Physics**: Continuous Spiral vs. Seam Ramp, `1–4` walls with `Smooth inner wall`, 5 base patterns (`Spiral`, `Concentric`, `Parallel`, `Crosshatch`, `Sunburst`), Prime Skirt, Rim Wipe, Obround volumetric flow, Adaptive Non-Planar Flow, Inrun ramp, End pressure relief, Corner slowdown, and real layer-to-layer Overhang checks.
+- **Sculpt & Point Edit**: Direct 3D Sculpt Brush (`Pull`, `Push`, `Lift Z`, `Flow±`, `Smooth`, `Erase` with Mirror/Radial symmetry), interactive **3D FFD Cage** with `Shift+Click` multi-select + Ring/Column select, Pattern Push, and Point Protection Fields.
+- **View & Photoshoot Scene**: Solid capped obround clay bead renderer, `Bead / Wire / Physics` modes, Studio Light & Pro Dark themes, and a true-to-scale **Oak Coffee Table (`Couchtisch`)** photoshoot environment with real-scale props.
+- **Printers & Export**: Built-in profiles for Delta WASP 2040 / 40100, Potterbot 10 Micro / Pro / XL, LUTUM 5, and Ender-5 S1, multi-print grid copies, canister refill markers, and `.gcode`, `.stl`, `.obj`, and `.json` export.
+
+## Local Run
 ```bash
-pip install -r requirements.txt
 python server.py
 ```
-Öffne anschließend `http://127.0.0.1:8765` im Browser.
-
-## Kostenlos online deployen
-- **Render.com:** Repository verbinden → `render.yaml` wird automatisch erkannt → 1-Klick-Deploy.
-- **Hugging Face Spaces:** Neues Docker-Space anlegen → Dateien hochladen (`Dockerfile` startet automatisch auf Port `7860`).
+Opens automatically at `http://127.0.0.1:8780/`.
