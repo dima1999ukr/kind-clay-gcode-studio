@@ -769,7 +769,28 @@ export class ClayViewport {
 
   captureThumbnail() {
     this.renderer.render(this.scene, this.camera);
-    return this.renderer.domElement.toDataURL("image/png");
+    const src = this.renderer.domElement;
+    // Downscale to crisp 320x220 JPEG (~10 KB instead of ~900 KB full-res PNG!)
+    // so localStorage can easily store 100+ designs without hitting the 5 MB quota.
+    const tw = 320, th = 220;
+    const c = document.createElement("canvas");
+    c.width = tw;
+    c.height = th;
+    const ctx = c.getContext("2d");
+    const srcAspect = src.width / Math.max(1, src.height);
+    const dstAspect = tw / th;
+    let sx = 0, sy = 0, sw = src.width, sh = src.height;
+    if (srcAspect > dstAspect) {
+      sw = src.height * dstAspect;
+      sx = (src.width - sw) * 0.5;
+    } else {
+      sh = src.width / dstAspect;
+      sy = (src.height - sh) * 0.5;
+    }
+    ctx.fillStyle = this.theme === "dark" ? "#0c0e13" : "#f6f1ea";
+    ctx.fillRect(0, 0, tw, th);
+    ctx.drawImage(src, sx, sy, sw, sh, 0, 0, tw, th);
+    return c.toDataURL("image/jpeg", 0.78);
   }
 
   getSolidGeometry() {

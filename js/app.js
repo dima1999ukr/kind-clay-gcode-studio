@@ -1107,8 +1107,48 @@ function loadDesignsList() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
   catch (_) { return []; }
 }
-function saveDesignsList(list) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+
+function shrinkDataUrl(dataUrl) {
+  return new Promise((resolve) => {
+    if (!dataUrl || !dataUrl.startsWith("data:image/png")) return resolve(dataUrl);
+    const img = new Image();
+    img.onload = () => {
+      const tw = 320, th = 220;
+      const c = document.createElement("canvas");
+      c.width = tw; c.height = th;
+      const ctx = c.getContext("2d");
+      const sa = img.width / Math.max(1, img.height), da = tw / th;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (sa > da) { sw = img.height * da; sx = (img.width - sw) * 0.5; }
+      else { sh = img.width / da; sy = (img.height - sh) * 0.5; }
+      ctx.fillStyle = "#f6f1ea";
+      ctx.fillRect(0, 0, tw, th);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
+      resolve(c.toDataURL("image/jpeg", 0.78));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+async function saveDesignsList(list) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    return true;
+  } catch (err) {
+    // Auto-migrate any old oversized full-res PNG thumbnails to compact JPEGs (~10 KB each)
+    const compacted = await Promise.all(list.map(async (item) => ({
+      ...item,
+      thumb: await shrinkDataUrl(item.thumb),
+    })));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(compacted));
+      return true;
+    } catch (_) {
+      showToast("Browser-Speicher voll — bitte Export .json nutzen oder alte Designs löschen.");
+      return false;
+    }
+  }
 }
 
 function renderDesignsGallery() {
@@ -1153,15 +1193,17 @@ $("btnDesigns").onclick = () => { renderDesignsGallery(); $("designsModal").clas
 $("btnCloseDesigns").onclick = () => $("designsModal").classList.remove("open");
 $("designsModal").addEventListener("click", (e) => { if (e.target === $("designsModal")) $("designsModal").classList.remove("open"); });
 
-$("btnSaveDesign").onclick = () => {
+$("btnSaveDesign").onclick = async () => {
   const name = ($("designNameInp").value || "").trim() || `Vessel ${new Date().toLocaleTimeString()}`;
   const thumb = viewport.captureThumbnail();
   const list = loadDesignsList();
   list.unshift({ name, thumb, cfg: snapshotConfig(), savedAt: Date.now() });
-  saveDesignsList(list.slice(0, 24));
-  $("designNameInp").value = "";
-  renderDesignsGallery();
-  showToast(`Saved: ${name}`);
+  const ok = await saveDesignsList(list.slice(0, 80));
+  if (ok) {
+    $("designNameInp").value = "";
+    renderDesignsGallery();
+    showToast(`Saved: ${name}`);
+  }
 };
 $("btnExportJson").onclick = () => {
   const data = JSON.stringify(snapshotConfig(), null, 2);
